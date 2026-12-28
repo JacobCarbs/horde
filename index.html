@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Horde 3D</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        /* UI scales with the window: base unit grows with the smaller screen side. */
+        --u: clamp(10px, 1.45vmin, 22px);
+        --font: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif;
+        --title-font: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+        /* Warm grassland palette: gold, leaf green, berry red, cream on dark wood. */
+        --gold: #f2c14e;
+        --leaf: #9ad25a;
+        --red: #d9483b;
+        --cream: #f7efd9;
+        --wood: rgba(38, 28, 18, 0.9);
+        --wood-light: rgba(58, 44, 28, 0.95);
+        --edge: rgba(242, 193, 78, 0.55);
+        --outline: 0 1px 0 rgba(0, 0, 0, 0.75), 0 0 4px rgba(0, 0, 0, 0.55);
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1d2a14;
+        font-family: var(--font);
+        color: var(--cream);
+        user-select: none;
+      }
+      #view {
+        position: fixed;
+        inset: 0;
+      }
+      #view canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        text-shadow: var(--outline);
+      }
+      .xpbar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: calc(var(--u) * 0.55);
+        background: var(--wood);
+        border-bottom: 1px solid var(--edge);
+      }
+      .xpbar > div {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(#c4ef84, var(--leaf));
+      }
+      .hp {
+        position: absolute;
+        left: calc(var(--u) * 1.2);
+        top: calc(var(--u) * 1.4);
+        width: calc(var(--u) * 17);
+        height: calc(var(--u) * 1.3);
+        background: var(--wood);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.4);
+        overflow: hidden;
+      }
+      .hp > div {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(#ef6b5c, var(--red));
+      }
+      .hp > span {
+        position: absolute;
+        left: calc(var(--u) * 0.6);
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: calc(var(--u) * 0.85);
+        font-weight: bold;
+      }
+      /* Left column under the HP bar. */
+      .leftcol {
+        position: absolute;
+        left: calc(var(--u) * 1.2);
+        top: calc(var(--u) * 3.2);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: calc(var(--u) * 0.35);
+      }
+      .level {
+        font-size: calc(var(--u) * 0.9);
+        font-weight: bold;
+        color: var(--leaf);
+      }
+      .timer {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--u) * 1);
+        transform: translateX(-50%);
+        font-size: calc(var(--u) * 2.1);
+        font-weight: bold;
+        font-family: var(--title-font);
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 6px rgba(0, 0, 0, 0.5);
+      }
+      .waveinfo {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--u) * 4);
+        transform: translateX(-50%);
+        font-size: calc(var(--u) * 0.85);
+        font-weight: bold;
+        white-space: nowrap;
+        color: rgba(247, 239, 217, 0.85);
+      }
+      .waveinfo .horde {
+        color: #ff6a4a;
+      }
+      .waveinfo .reapers {
+        color: #c58aff;
+      }
+      /* Between stages. */
+      .curtain {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0a070c;
+        color: var(--gold);
+        font-family: var(--title-font);
+        font-size: calc(var(--u) * 3);
+        letter-spacing: 0.18em;
+        opacity: 0;
+        transition: opacity 0.35s;
+        pointer-events: none;
+      }
+      .curtain.show {
+        opacity: 1;
+      }
+      .waveinfo .threat {
+        color: #ffb04a;
+      }
+      /* Boss health bar under the timer. */
+      .bossbar {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--u) * 5.5);
+        transform: translateX(-50%);
+        width: calc(var(--u) * 30);
+        height: calc(var(--u) * 1.4);
+        background: var(--wood);
+        border: 2px solid #5a1a22;
+        border-radius: calc(var(--u) * 0.4);
+        overflow: hidden;
+        display: none;
+      }
+      .bossbar.show {
+        display: block;
+      }
+      .bossbar .fill {
+        height: 100%;
+        background: linear-gradient(#ff5a6e, #b0203a);
+        transition: width 0.15s linear;
+      }
+      .bossbar .name {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(var(--u) * 0.85);
+        font-weight: bold;
+        letter-spacing: 0.15em;
+        font-family: var(--title-font);
+      }
+      .banner {
+        position: absolute;
+        left: 50%;
+        top: 22%;
+        transform: translateX(-50%);
+        font-size: calc(var(--u) * 2.2);
+        font-weight: bold;
+        letter-spacing: 0.15em;
+        color: var(--red);
+        font-family: var(--title-font);
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .banner.show {
+        animation: banner-blink 0.5s steps(2, jump-none) infinite;
+      }
+      @keyframes banner-blink {
+        from { opacity: 1; }
+        to { opacity: 0.35; }
+      }
+      .kills {
+        position: absolute;
+        right: calc(var(--u) * 1.2);
+        top: calc(var(--u) * 1.3);
+        font-size: calc(var(--u) * 1.15);
+        font-weight: bold;
+        color: var(--gold);
+        text-align: right;
+      }
+      .hint {
+        font-size: calc(var(--u) * 0.8);
+        color: rgba(247, 239, 217, 0.7);
+        font-weight: normal;
+        margin-top: calc(var(--u) * 0.4);
+      }
+      /* Loadout with damage meters: name, level, share-of-damage bar, current dps, total. */
+      .weapons,
+      .augs {
+        font-size: calc(var(--u) * 0.82);
+        line-height: 1.35;
+        display: grid;
+        grid-template-columns: auto auto calc(var(--u) * 5) auto auto;
+        align-items: center;
+        gap: calc(var(--u) * 0.05) calc(var(--u) * 0.55);
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.6);
+        background: rgba(38, 28, 18, 0.55);
+        border-radius: calc(var(--u) * 0.35);
+      }
+      .augs {
+        grid-template-columns: auto auto auto;
+      }
+      .augs .aval {
+        color: rgba(247, 239, 217, 0.8);
+      }
+      .weapons:empty,
+      .augs:empty {
+        display: none;
+      }
+      .weapons .wlv,
+      .augs .wlv {
+        color: var(--leaf);
+        font-weight: bold;
+      }
+      .weapons .meter {
+        height: calc(var(--u) * 0.4);
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: calc(var(--u) * 0.25);
+        overflow: hidden;
+      }
+      .weapons .meter > div {
+        height: 100%;
+        width: 0;
+        border-radius: calc(var(--u) * 0.25);
+        transition: width 0.25s linear;
+      }
+      .weapons .wdps,
+      .weapons .wtotal {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .weapons .wtotal {
+        color: rgba(247, 239, 217, 0.65);
+      }
+      .weapons .sw,
+      .augs .sw {
+        display: inline-block;
+        width: calc(var(--u) * 0.5);
+        height: calc(var(--u) * 0.5);
+        margin-right: calc(var(--u) * 0.4);
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      }
+      /* Weapon icons: small in lists, big on cards. */
+      .wicon {
+        display: inline-block;
+        width: calc(var(--u) * 1.7);
+        height: calc(var(--u) * 1.7);
+        margin-right: calc(var(--u) * 0.45);
+        vertical-align: middle;
+      }
+      .wicon svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .card > .wicon {
+        display: block;
+        width: calc(var(--u) * 5.2);
+        height: calc(var(--u) * 5.2);
+        margin: calc(var(--u) * 0.7) auto 0;
+        filter: drop-shadow(0 0 calc(var(--u) * 0.5) var(--ic));
+      }
+      .card > .wicon + h2 {
+        margin-top: calc(var(--u) * 0.6);
+        text-align: center;
+      }
+      .fps {
+        position: absolute;
+        right: calc(var(--u) * 1.2);
+        bottom: calc(var(--u) * 1.2);
+        font-size: calc(var(--u) * 0.85);
+        color: rgba(247, 239, 217, 0.85);
+        text-align: right;
+        white-space: pre;
+      }
+      .crosshair {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: calc(var(--u) * 0.35);
+        height: calc(var(--u) * 0.35);
+        margin: calc(var(--u) * -0.175);
+        border-radius: 50%;
+        background: rgba(255, 250, 235, 0.75);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+      }
+      .hurt {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background: radial-gradient(ellipse at center, rgba(255, 20, 40, 0) 55%, rgba(255, 20, 40, 0.5) 100%);
+      }
+      /* Full-screen overlays (start, pause, level-up, game over). */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--u) * 1.2);
+        background: radial-gradient(ellipse at center, rgba(24, 30, 14, 0.62), rgba(12, 14, 6, 0.85));
+        pointer-events: auto;
+      }
+      .overlay.show {
+        display: flex;
+      }
+      .overlay h1 {
+        margin: 0;
+        font-size: calc(var(--u) * 3.2);
+        letter-spacing: 0.06em;
+        font-family: var(--title-font);
+        text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+      }
+      .overlay p {
+        margin: 0;
+        font-size: calc(var(--u) * 1);
+        color: rgba(247, 239, 217, 0.85);
+        text-align: center;
+        line-height: 1.6;
+      }
+      .hud.hidden {
+        visibility: hidden;
+      }
+      /* Main menu: a column on the left, the hero and the horde on the right. */
+      .overlay.mainmenu {
+        align-items: flex-start;
+        gap: calc(var(--u) * 1.6);
+        padding-left: clamp(16px, 7vw, 140px);
+        background: linear-gradient(90deg, rgba(10, 12, 5, 0.88), rgba(10, 12, 5, 0.7) 25%, rgba(10, 12, 5, 0.3) 45%, rgba(10, 12, 5, 0.08) 62%, rgba(10, 12, 5, 0) 78%);
+      }
+      .mainmenu h1 {
+        font-size: calc(var(--u) * 9);
+        line-height: 1;
+        letter-spacing: 0.02em;
+        text-shadow: 0 0.05em 0 #7a4a12, 0 0.09em 0 rgba(0, 0, 0, 0.6);
+      }
+      .mainmenu h2 {
+        margin: 0;
+        font-family: var(--title-font);
+        font-size: calc(var(--u) * 2);
+      }
+      .mainmenu .page {
+        display: none;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: calc(var(--u) * 1.1);
+      }
+      .mainmenu .page.on {
+        display: flex;
+      }
+      .mainmenu .page.p-home {
+        gap: calc(var(--u) * 0.3);
+      }
+      .mainmenu .item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        width: calc(var(--u) * 24);
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
+        font-family: var(--font);
+        text-align: left;
+        color: var(--cream);
+        background: none;
+        border: 0;
+        border-radius: calc(var(--u) * 0.4);
+        cursor: pointer;
+      }
+      .mainmenu .item b {
+        font-size: calc(var(--u) * 2.1);
+        line-height: 1.2;
+      }
+      .mainmenu .item span {
+        font-size: calc(var(--u) * 1);
+        opacity: 0.8;
+      }
+      .mainmenu .item.on {
+        color: #2a1c0c;
+        background: linear-gradient(#ffd877, var(--gold));
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+      }
+      .mainmenu p.records {
+        margin-top: calc(var(--u) * 1.2);
+        padding-left: calc(var(--u) * 1.2);
+        text-align: left;
+      }
+      .mainmenu .keys td {
+        text-align: left;
+      }
+      .mainmenu .keys th {
+        text-align: left;
+      }
+      button.big.sure {
+        background: linear-gradient(#e2604f, var(--red));
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #7a2018;
+      }
+      .cards {
+        display: flex;
+        gap: calc(var(--u) * 1.3);
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 96vw;
+      }
+      .card {
+        width: calc(var(--u) * 15);
+        min-height: calc(var(--u) * 17);
+        padding: calc(var(--u) * 1);
+        box-sizing: border-box;
+        background: var(--wood);
+        border: 2px solid var(--c);
+        border-top-width: calc(var(--u) * 0.35);
+        border-radius: calc(var(--u) * 0.5);
+        box-shadow: 0 calc(var(--u) * 0.3) calc(var(--u) * 0.8) rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        font-size: calc(var(--u) * 0.95);
+      }
+      .card:hover {
+        background: var(--wood-light);
+        transform: translateY(calc(var(--u) * -0.2));
+        box-shadow: 0 calc(var(--u) * 0.5) calc(var(--u) * 1.2) rgba(0, 0, 0, 0.5), 0 0 0 1px var(--c);
+      }
+      .card .top {
+        display: flex;
+        justify-content: space-between;
+        color: rgba(247, 239, 217, 0.6);
+        font-weight: bold;
+      }
+      .card .tag {
+        color: var(--c);
+      }
+      .card h2 {
+        margin: calc(var(--u) * 1) 0 calc(var(--u) * 0.6);
+        font-size: calc(var(--u) * 1.35);
+        font-family: var(--title-font);
+      }
+      .card .desc {
+        color: #d6c8a8;
+        margin-bottom: calc(var(--u) * 0.6);
+      }
+      .card .line {
+        color: #b5e67e;
+        margin-top: calc(var(--u) * 0.3);
+      }
+      /* Hero select. */
+      .heroes {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(var(--u) * 0.8);
+        max-width: 96vw;
+      }
+      .hero {
+        width: calc(var(--u) * 11.5);
+        padding: calc(var(--u) * 0.6);
+        box-sizing: border-box;
+        background: var(--wood);
+        border: 2px solid rgba(247, 239, 217, 0.18);
+        border-radius: calc(var(--u) * 0.5);
+        text-align: center;
+        font-size: calc(var(--u) * 0.88);
+        line-height: 1.45;
+        cursor: pointer;
+        opacity: 0.8;
+      }
+      .hero:hover {
+        background: var(--wood-light);
+        opacity: 1;
+      }
+      .hero.on {
+        border-color: var(--c);
+        box-shadow: 0 0 calc(var(--u) * 1.2) var(--c);
+        opacity: 1;
+      }
+      .hero img {
+        height: calc(var(--u) * 11);
+        max-width: 100%;
+      }
+      .hero h2 {
+        margin: 0;
+        font-size: calc(var(--u) * 1.3);
+        font-family: var(--title-font);
+      }
+      .hero .weapon {
+        color: var(--c);
+        font-weight: bold;
+        margin-bottom: calc(var(--u) * 0.3);
+      }
+      .hero .good {
+        color: #b5e67e;
+      }
+      .hero .bad {
+        color: #ff8f7a;
+      }
+      /* Co-op: host / join row and the room on the start screen. */
+      .cooppanel,
+      .waiting {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(var(--u) * 0.6);
+      }
+      .coop,
+      .row,
+      .roomcode {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.7);
+        font-size: calc(var(--u) * 0.95);
+      }
+      .coop.off {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .coop input {
+        width: calc(var(--u) * 8);
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 0.6);
+        font: bold calc(var(--u) * 1) var(--font);
+        color: var(--cream);
+        background: var(--wood);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.4);
+        user-select: text;
+      }
+      .coop input.code {
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+      .coop input::placeholder {
+        color: rgba(247, 239, 217, 0.5);
+        letter-spacing: normal;
+        text-transform: none;
+        font-weight: normal;
+      }
+      button.big.plain {
+        font-size: calc(var(--u) * 0.95);
+        padding: calc(var(--u) * 0.5) calc(var(--u) * 1.1);
+        color: var(--cream);
+        background: linear-gradient(#6b5536, #4c3a22);
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #2c2012;
+      }
+      .room {
+        padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
+        background: var(--wood);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.5);
+      }
+      .roomcode b {
+        font-size: calc(var(--u) * 2);
+        letter-spacing: 0.18em;
+        color: var(--gold);
+        user-select: text;
+      }
+      .roomlist {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(var(--u) * 0.3) calc(var(--u) * 1.6);
+        margin-top: calc(var(--u) * 0.6);
+        font-size: calc(var(--u) * 1);
+      }
+      .overlay p.coopstatus:empty {
+        display: none;
+      }
+      .overlay p.coopstatus.bad {
+        color: #ff8f7a;
+      }
+      /* Co-op teammates: health list on the right, name tags in the world. */
+      .team {
+        position: absolute;
+        right: calc(var(--u) * 1.2);
+        top: calc(var(--u) * 5);
+        width: calc(var(--u) * 12);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        font-size: calc(var(--u) * 0.9);
+      }
+      .mate {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: calc(var(--u) * 0.15) calc(var(--u) * 0.5);
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.6);
+        background: rgba(38, 28, 18, 0.55);
+        border-left: calc(var(--u) * 0.25) solid var(--c);
+        border-radius: calc(var(--u) * 0.3);
+      }
+      .mate .mname {
+        font-weight: bold;
+        color: var(--c);
+      }
+      .mate .mbar {
+        grid-column: 1 / -1;
+      }
+      .mbar {
+        height: calc(var(--u) * 0.45);
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: calc(var(--u) * 0.25);
+        overflow: hidden;
+      }
+      .mbar > div {
+        height: 100%;
+        background: linear-gradient(#ef6b5c, var(--red));
+      }
+      .down .mbar > div {
+        background: var(--leaf);
+      }
+      .down .mnote,
+      .mtag.down span {
+        color: #ff8f7a;
+        font-weight: bold;
+      }
+      .teamtags {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .mtag {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        font-size: calc(var(--u) * 0.85);
+        white-space: nowrap;
+        will-change: transform;
+      }
+      .mtag b {
+        color: var(--c);
+      }
+      .mtag .mbar {
+        width: calc(var(--u) * 4.5);
+        height: calc(var(--u) * 0.3);
+      }
+      .mtag.off .mbar {
+        display: none;
+      }
+      /* Damage numbers canvas: under the rest of the HUD, never takes clicks. */
+      .dmgnums {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      /* Gold counter (under kills), buff timers (under level), chest prompt (above the crosshair). */
+      .gold {
+        position: absolute;
+        right: calc(var(--u) * 1.2);
+        top: calc(var(--u) * 2.9);
+        font-size: calc(var(--u) * 1.05);
+        font-weight: bold;
+        color: #ffd86b;
+      }
+      .buffs:empty {
+        display: none;
+      }
+      .buffs {
+        font-size: calc(var(--u) * 0.8);
+        font-weight: bold;
+      }
+      .prompt {
+        position: absolute;
+        left: 50%;
+        top: 62%;
+        transform: translateX(-50%);
+        padding: calc(var(--u) * 0.45) calc(var(--u) * 1.1);
+        font-size: calc(var(--u) * 1.05);
+        font-weight: bold;
+        color: #2a1c0c;
+        background: linear-gradient(#ffd877, var(--gold));
+        border-radius: calc(var(--u) * 0.4);
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+        text-shadow: none;
+        display: none;
+      }
+      .prompt.show {
+        display: block;
+      }
+      .prompt.shrine {
+        color: var(--cream);
+        background: rgba(30, 26, 40, 0.75);
+        border: 2px solid var(--sc);
+        box-shadow: 0 0 calc(var(--u) * 0.8) var(--sc);
+        text-shadow: 0 1px 2px #000;
+      }
+      .prompt.poor {
+        color: var(--cream);
+        background: linear-gradient(#8a5a48, #5e3a2c);
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #3a2418;
+      }
+      .card .rarity {
+        color: var(--c);
+        font-weight: bold;
+        font-size: calc(var(--u) * 0.8);
+        letter-spacing: 0.12em;
+        margin: calc(var(--u) * -0.3) 0 calc(var(--u) * 0.5);
+      }
+      /* Pause screen: settings beside the build (augments and items). */
+      .pausecols {
+        display: flex;
+        gap: calc(var(--u) * 1.2);
+        align-items: flex-start;
+        max-width: 96vw;
+      }
+      .build {
+        width: calc(var(--u) * 26);
+        max-height: 52vh;
+        overflow-y: auto;
+        background: var(--wood);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.5);
+        padding: calc(var(--u) * 0.8) calc(var(--u) * 1.1);
+        font-size: calc(var(--u) * 0.85);
+        text-align: left;
+      }
+      .build h3 {
+        margin: calc(var(--u) * 0.3) 0 calc(var(--u) * 0.4);
+        font-size: calc(var(--u) * 0.9);
+        color: var(--gold);
+        letter-spacing: 0.1em;
+      }
+      .build .brow {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        gap: calc(var(--u) * 0.5);
+        align-items: baseline;
+        padding: calc(var(--u) * 0.12) 0;
+      }
+      .build .bname {
+        font-weight: bold;
+        white-space: nowrap;
+      }
+      .build .bval {
+        color: #d6c8a8;
+      }
+      .build .none {
+        color: rgba(247, 239, 217, 0.55);
+      }
+      .build .sw {
+        display: inline-block;
+        width: calc(var(--u) * 0.55);
+        height: calc(var(--u) * 0.55);
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      }
+      /* Game-over weapon stats. */
+      .wstats {
+        border-collapse: collapse;
+        font-size: calc(var(--u) * 0.95);
+        background: var(--wood);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.5);
+        overflow: hidden;
+      }
+      .wstats th,
+      .wstats td {
+        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.9);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .wstats th {
+        color: var(--gold);
+        font-weight: bold;
+        border-bottom: 1px solid var(--edge);
+      }
+      .wstats th:first-child,
+      .wstats td:first-child {
+        text-align: left;
+      }
+      .wstats tr.top td {
+        color: var(--gold);
+        font-weight: bold;
+      }
+      .wstats .sw {
+        display: inline-block;
+        width: calc(var(--u) * 0.6);
+        height: calc(var(--u) * 0.6);
+        margin-right: calc(var(--u) * 0.5);
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      }
+      .wstats .meter {
+        display: inline-block;
+        vertical-align: middle;
+        width: calc(var(--u) * 6);
+        height: calc(var(--u) * 0.5);
+        margin-right: calc(var(--u) * 0.6);
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: calc(var(--u) * 0.25);
+        overflow: hidden;
+      }
+      .wstats .meter > div {
+        height: 100%;
+      }
+      .settings {
+        display: grid;
+        grid-template-columns: auto calc(var(--u) * 14) calc(var(--u) * 4);
+        gap: calc(var(--u) * 0.5) calc(var(--u) * 1);
+        align-items: center;
+        font-size: calc(var(--u) * 0.95);
+        background: var(--wood);
+        padding: calc(var(--u) * 1.2);
+        border: 2px solid var(--edge);
+        border-radius: calc(var(--u) * 0.5);
+      }
+      .settings input[type='range'] {
+        width: 100%;
+        accent-color: var(--gold);
+      }
+      .settings input[type='checkbox'] {
+        accent-color: var(--gold);
+      }
+      .settings .val {
+        text-align: right;
+        color: var(--gold);
+      }
+      button.big {
+        font-family: var(--font);
+        font-size: calc(var(--u) * 1.1);
+        font-weight: bold;
+        color: #2a1c0c;
+        background: linear-gradient(#ffd877, var(--gold));
+        border: 0;
+        border-radius: calc(var(--u) * 0.4);
+        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1.6);
+        cursor: pointer;
+      }
+      button.big:hover {
+        filter: brightness(1.08);
+      }
+      button.big:active {
+        transform: translateY(calc(var(--u) * 0.15));
+        box-shadow: 0 calc(var(--u) * 0.05) 0 #a87a22;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/main-BvC5EHQp.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/augments-CG8PoGSp.js">
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="hud"></div>
+  </body>
+</html>
