@@ -9,17 +9,18 @@
       :root {
         /* UI scales with the window: base unit grows with the smaller screen side. */
         --u: clamp(10px, 1.45vmin, 22px);
-        --font: 'Trebuchet MS', 'Segoe UI', Verdana, sans-serif;
-        --title-font: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
-        /* Warm grassland palette: gold, leaf green, berry red, cream on dark wood. */
-        --gold: #f2c14e;
-        --leaf: #9ad25a;
-        --red: #d9483b;
-        --cream: #f7efd9;
-        --wood: rgba(38, 28, 18, 0.9);
-        --wood-light: rgba(58, 44, 28, 0.95);
-        --edge: rgba(242, 193, 78, 0.55);
-        --outline: 0 1px 0 rgba(0, 0, 0, 0.75), 0 0 4px rgba(0, 0, 0, 0.55);
+        --font: 'Chakra Petch', 'Segoe UI', sans-serif;
+        --title-font: 'Chakra Petch', 'Segoe UI', sans-serif;
+        /* Pale text on dark, see-through slate; gold, leaf green and coral for what matters. */
+        --gold: #f0c850;
+        --leaf: #8cc63f;
+        --red: #e8594f;
+        --cream: #f2f0ea;
+        --wood: rgba(22, 22, 32, 0.86);
+        --wood-light: rgba(46, 46, 64, 0.94);
+        --edge: rgba(222, 224, 240, 0.32);
+        --glass: rgba(14, 14, 22, 0.42);
+        --outline: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 1px rgba(0, 0, 0, 0.9);
       }
       html,
       body {
@@ -47,84 +48,239 @@
         pointer-events: none;
         text-shadow: var(--outline);
       }
+      /* Corner panels lean in a little, like a visor. */
+      .leftcol,
+      .vitals,
+      .stagebox {
+        position: absolute;
+      }
+      .leftcol,
+      .vitals {
+        transform: perspective(60em) rotateY(7deg);
+        transform-origin: left center;
+      }
+      .stagebox {
+        transform: perspective(60em) rotateY(-7deg);
+        transform-origin: right center;
+      }
+      /* XP: across the whole top edge, level in the middle. */
       .xpbar {
         position: absolute;
         left: 0;
         right: 0;
         top: 0;
-        height: calc(var(--u) * 0.55);
-        background: var(--wood);
+        height: calc(var(--u) * 1.25);
+        background: rgba(10, 14, 20, 0.72);
         border-bottom: 1px solid var(--edge);
       }
-      .xpbar > div {
+      .xpbar > div:first-child {
         height: 100%;
         width: 0;
-        background: linear-gradient(#c4ef84, var(--leaf));
+        background: linear-gradient(#7fd0e0 0 55%, #57b2c6 55%);
+      }
+      .xpbar .level {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: calc(var(--u) * 0.95);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      /* Top left: gold and kills, then weapons, then augments, then teammates. */
+      .leftcol {
+        left: calc(var(--u) * 2);
+        top: calc(var(--u) * 2.3);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: calc(var(--u) * 0.6);
+      }
+      .purse {
+        width: calc(var(--u) * 10);
+        border: 1px solid var(--edge);
+        font-size: calc(var(--u) * 1.15);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .purse > div {
+        display: flex;
+        justify-content: space-between;
+        padding: calc(var(--u) * 0.1) calc(var(--u) * 0.5);
+        background: linear-gradient(90deg, rgba(90, 74, 20, 0.35), rgba(60, 50, 16, 0.6));
+      }
+      .purse > .kills {
+        background: linear-gradient(90deg, rgba(70, 40, 70, 0.35), rgba(48, 26, 52, 0.6));
+      }
+      .gold::before {
+        content: '$';
+        color: var(--gold);
+      }
+      .kills::before {
+        content: '\2620';
+        color: #e0a8e8;
+        font-weight: 500;
+      }
+      /* Items: a row of chips along the top. */
+      .items {
+        position: absolute;
+        left: calc(var(--u) * 13.4);
+        top: calc(var(--u) * 2.3);
+        max-width: calc(50vw - var(--u) * 16);
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--u) * 0.35);
+      }
+      .chip {
+        position: relative;
+        width: calc(var(--u) * 2.2);
+        height: calc(var(--u) * 2.2);
+        display: grid;
+        place-items: center;
+        font-size: calc(var(--u) * 1);
+        font-weight: 700;
+        color: var(--c);
+        background: var(--glass);
+        border: 1px solid var(--c);
+        clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
+      }
+      .chip small {
+        position: absolute;
+        right: 3px;
+        bottom: 0;
+        font-size: calc(var(--u) * 0.68);
+        color: var(--cream);
+      }
+      /* Bottom left: health. */
+      .vitals {
+        left: calc(var(--u) * 2.4);
+        bottom: calc(var(--u) * 2.4);
+        width: calc(var(--u) * 21);
       }
       .hp {
-        position: absolute;
-        left: calc(var(--u) * 1.2);
-        top: calc(var(--u) * 1.4);
-        width: calc(var(--u) * 17);
-        height: calc(var(--u) * 1.3);
-        background: var(--wood);
-        border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.4);
-        overflow: hidden;
+        position: relative;
+        height: calc(var(--u) * 1.7);
+        background: rgba(12, 14, 18, 0.62);
+        border: 1px solid var(--edge);
       }
       .hp > div {
         height: 100%;
         width: 100%;
-        background: linear-gradient(#ef6b5c, var(--red));
+        background: linear-gradient(#86c43c 0 55%, #6fae2e 55%);
       }
       .hp > span {
         position: absolute;
-        left: calc(var(--u) * 0.6);
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: calc(var(--u) * 0.85);
-        font-weight: bold;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: calc(var(--u) * 1.15);
+        font-weight: 700;
       }
-      /* Left column under the HP bar. */
-      .leftcol {
-        position: absolute;
-        left: calc(var(--u) * 1.2);
-        top: calc(var(--u) * 3.2);
+      /* Top right: stage, time, the stage's clock, objective. */
+      .stagebox {
+        right: calc(var(--u) * 2.4);
+        top: calc(var(--u) * 2.3);
+        width: calc(var(--u) * 15);
+      }
+      .stagerow {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: calc(var(--u) * 1);
+        margin-bottom: calc(var(--u) * 0.35);
+      }
+      .stageno {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
-        gap: calc(var(--u) * 0.35);
-      }
-      .level {
-        font-size: calc(var(--u) * 0.9);
-        font-weight: bold;
-        color: var(--leaf);
+        align-items: center;
+        line-height: 1.05;
+        font-size: calc(var(--u) * 0.95);
       }
       .timer {
+        min-width: calc(var(--u) * 8.4);
+        padding: 0 calc(var(--u) * 0.6);
+        text-align: right;
+        font-size: calc(var(--u) * 2);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #c9d6ea;
+        background: var(--glass);
+        border: 1px solid var(--edge);
+      }
+      .timer small {
+        font-size: 0.45em;
+        vertical-align: super;
+        opacity: 0.8;
+      }
+      .clock {
+        position: relative;
+        height: calc(var(--u) * 1.6);
+        background: rgba(10, 10, 14, 0.75);
+        border: 1px solid #0b0b10;
+        outline: 1px solid var(--edge);
+      }
+      .clock .cfill {
+        height: 100%;
+        background: linear-gradient(90deg, #1f5c2c, #a08a2c 65%, #a3402c);
+        background-size: calc(var(--u) * 15) 100%;
+      }
+      .clock i {
         position: absolute;
-        left: 50%;
-        top: calc(var(--u) * 1);
-        transform: translateX(-50%);
-        font-size: calc(var(--u) * 2.1);
-        font-weight: bold;
-        font-family: var(--title-font);
-        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 6px rgba(0, 0, 0, 0.5);
+        bottom: 0;
+        height: 28%;
+        width: 3px;
+        background: #f0c850;
       }
-      .waveinfo {
+      .clock i.swarm {
+        background: #ff6a4a;
+      }
+      .clock span {
         position: absolute;
-        left: 50%;
-        top: calc(var(--u) * 4);
-        transform: translateX(-50%);
-        font-size: calc(var(--u) * 0.85);
-        font-weight: bold;
-        white-space: nowrap;
-        color: rgba(247, 239, 217, 0.85);
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: calc(var(--u) * 0.95);
+        font-weight: 700;
       }
-      .waveinfo .horde {
-        color: #ff6a4a;
+      .clock.hot span {
+        color: #ffb09a;
       }
-      .waveinfo .reapers {
-        color: #c58aff;
+      .objective {
+        margin-top: calc(var(--u) * 0.6);
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 0.9) calc(var(--u) * 0.8);
+        background: var(--glass);
+        font-size: calc(var(--u) * 0.98);
+        font-weight: 500;
+      }
+      .objective h4 {
+        margin: 0 0 calc(var(--u) * 0.4);
+        text-align: center;
+        font-size: calc(var(--u) * 1.15);
+      }
+      .objective div {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 0.7);
+        padding: calc(var(--u) * 0.2) 0;
+      }
+      .objective i {
+        flex: none;
+        width: calc(var(--u) * 0.75);
+        height: calc(var(--u) * 0.75);
+        border: 2px solid var(--cream);
+      }
+      .objective .done {
+        opacity: 0.55;
+      }
+      .objective .done i {
+        background: var(--leaf);
+      }
+      .objective em {
+        font-style: normal;
+        color: #ff8a78;
+      }
+      .objective em.go {
+        color: #6ad8ff;
       }
       /* Between stages. */
       .curtain {
@@ -145,41 +301,54 @@
       .curtain.show {
         opacity: 1;
       }
-      .waveinfo .threat {
-        color: #ffb04a;
-      }
       /* Boss health bar under the timer. */
       .bossbar {
         position: absolute;
         left: 50%;
-        top: calc(var(--u) * 5.5);
+        top: calc(var(--u) * 5.8);
         transform: translateX(-50%);
-        width: calc(var(--u) * 30);
-        height: calc(var(--u) * 1.4);
-        background: var(--wood);
-        border: 2px solid #5a1a22;
-        border-radius: calc(var(--u) * 0.4);
-        overflow: hidden;
+        width: min(calc(var(--u) * 44), 46vw);
+        text-align: center;
         display: none;
       }
       .bossbar.show {
         display: block;
       }
+      .bossbar .track {
+        position: relative;
+        height: calc(var(--u) * 1.05);
+        background: linear-gradient(90deg, rgba(20, 6, 8, 0), rgba(20, 6, 8, 0.75) 6% 94%, rgba(20, 6, 8, 0));
+      }
       .bossbar .fill {
         height: 100%;
-        background: linear-gradient(#ff5a6e, #b0203a);
+        background: linear-gradient(#b81414 0 55%, #960c0e 55%);
         transition: width 0.15s linear;
       }
-      .bossbar .name {
+      .bossbar .bhp {
         position: absolute;
         inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        place-items: center;
         font-size: calc(var(--u) * 0.85);
-        font-weight: bold;
-        letter-spacing: 0.15em;
-        font-family: var(--title-font);
+        font-weight: 700;
+      }
+      .bossbar .name {
+        display: block;
+        margin-top: calc(var(--u) * 0.15);
+        font-size: calc(var(--u) * 1.7);
+        font-weight: 700;
+        line-height: 1.15;
+      }
+      .bossbar .btitle {
+        font-size: calc(var(--u) * 1);
+      }
+      .bossbar .btitle::before {
+        content: '\25E2\25C6  ';
+        font-size: 0.7em;
+      }
+      .bossbar .btitle::after {
+        content: '  \25C6\25E3';
+        font-size: 0.7em;
       }
       .banner {
         position: absolute;
@@ -203,77 +372,69 @@
         from { opacity: 1; }
         to { opacity: 0.35; }
       }
-      .kills {
-        position: absolute;
-        right: calc(var(--u) * 1.2);
-        top: calc(var(--u) * 1.3);
-        font-size: calc(var(--u) * 1.15);
-        font-weight: bold;
-        color: var(--gold);
-        text-align: right;
-      }
       .hint {
         font-size: calc(var(--u) * 0.8);
-        color: rgba(247, 239, 217, 0.7);
+        color: rgba(242, 240, 234, 0.7);
         font-weight: normal;
         margin-top: calc(var(--u) * 0.4);
       }
-      /* Loadout with damage meters: name, level, share-of-damage bar, current dps, total. */
+      /* Weapons and augments: icons with the level in the corner; weapons also show their share of the damage and damage per second. */
       .weapons,
       .augs {
-        font-size: calc(var(--u) * 0.82);
-        line-height: 1.35;
-        display: grid;
-        grid-template-columns: auto auto calc(var(--u) * 5) auto auto;
-        align-items: center;
-        gap: calc(var(--u) * 0.05) calc(var(--u) * 0.55);
-        padding: calc(var(--u) * 0.35) calc(var(--u) * 0.6);
-        background: rgba(38, 28, 18, 0.55);
-        border-radius: calc(var(--u) * 0.35);
-      }
-      .augs {
-        grid-template-columns: auto auto auto;
-      }
-      .augs .aval {
-        color: rgba(247, 239, 217, 0.8);
+        display: flex;
+        gap: calc(var(--u) * 0.45);
       }
       .weapons:empty,
-      .augs:empty {
+      .augs:empty,
+      .team:empty {
         display: none;
       }
-      .weapons .wlv,
-      .augs .wlv {
-        color: var(--leaf);
-        font-weight: bold;
-      }
-      .weapons .meter {
-        height: calc(var(--u) * 0.4);
-        background: rgba(0, 0, 0, 0.45);
-        border-radius: calc(var(--u) * 0.25);
-        overflow: hidden;
-      }
-      .weapons .meter > div {
-        height: 100%;
-        width: 0;
-        border-radius: calc(var(--u) * 0.25);
-        transition: width 0.25s linear;
-      }
-      .weapons .wdps,
-      .weapons .wtotal {
-        text-align: right;
+      .slot {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: calc(var(--u) * 3.4);
         font-variant-numeric: tabular-nums;
       }
-      .weapons .wtotal {
-        color: rgba(247, 239, 217, 0.65);
+      .augs .slot {
+        width: calc(var(--u) * 2.9);
       }
-      .weapons .sw,
-      .augs .sw {
-        display: inline-block;
-        width: calc(var(--u) * 0.5);
-        height: calc(var(--u) * 0.5);
-        margin-right: calc(var(--u) * 0.4);
-        border-radius: 50%;
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      .slot .wicon {
+        width: 100%;
+        height: auto;
+        margin: 0;
+      }
+      .slot b {
+        position: absolute;
+        right: 0;
+        top: calc(var(--u) * 2.2);
+        min-width: calc(var(--u) * 1.05);
+        padding: 0 calc(var(--u) * 0.15);
+        box-sizing: border-box;
+        text-align: center;
+        font-size: calc(var(--u) * 0.9);
+        line-height: calc(var(--u) * 1.15);
+        background: rgba(10, 10, 18, 0.88);
+      }
+      .augs .slot b {
+        top: calc(var(--u) * 1.75);
+      }
+      .slot .meter {
+        width: 100%;
+        height: calc(var(--u) * 0.3);
+        margin-top: calc(var(--u) * 0.15);
+        background: rgba(8, 8, 14, 0.7);
+      }
+      .slot .meter > div {
+        height: 100%;
+        width: 0;
+        transition: width 0.25s linear;
+      }
+      .slot .wdps {
+        font-size: calc(var(--u) * 0.82);
+        font-weight: 700;
+        line-height: 1.25;
       }
       /* Weapon icons: small in lists, big on cards. */
       .wicon {
@@ -301,23 +462,12 @@
       }
       .fps {
         position: absolute;
-        right: calc(var(--u) * 1.2);
-        bottom: calc(var(--u) * 1.2);
+        left: 50%;
+        bottom: calc(var(--u) * 0.6);
         font-size: calc(var(--u) * 0.85);
-        color: rgba(247, 239, 217, 0.85);
+        color: rgba(242, 240, 234, 0.85);
         text-align: right;
         white-space: pre;
-      }
-      .crosshair {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: calc(var(--u) * 0.35);
-        height: calc(var(--u) * 0.35);
-        margin: calc(var(--u) * -0.175);
-        border-radius: 50%;
-        background: rgba(255, 250, 235, 0.75);
-        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
       }
       .hurt {
         position: absolute;
@@ -334,7 +484,7 @@
         align-items: center;
         justify-content: center;
         gap: calc(var(--u) * 1.2);
-        background: radial-gradient(ellipse at center, rgba(24, 30, 14, 0.62), rgba(12, 14, 6, 0.85));
+        background: radial-gradient(ellipse at center, rgba(16, 17, 28, 0.6), rgba(8, 8, 16, 0.88));
         pointer-events: auto;
       }
       .overlay.show {
@@ -350,7 +500,7 @@
       .overlay p {
         margin: 0;
         font-size: calc(var(--u) * 1);
-        color: rgba(247, 239, 217, 0.85);
+        color: rgba(242, 240, 234, 0.85);
         text-align: center;
         line-height: 1.6;
       }
@@ -362,13 +512,14 @@
         align-items: flex-start;
         gap: calc(var(--u) * 1.6);
         padding-left: clamp(16px, 7vw, 140px);
-        background: linear-gradient(90deg, rgba(10, 12, 5, 0.88), rgba(10, 12, 5, 0.7) 25%, rgba(10, 12, 5, 0.3) 45%, rgba(10, 12, 5, 0.08) 62%, rgba(10, 12, 5, 0) 78%);
+        background: linear-gradient(90deg, rgba(10, 10, 20, 0.88), rgba(10, 10, 20, 0.7) 25%, rgba(10, 10, 20, 0.3) 45%, rgba(10, 10, 20, 0.08) 62%, rgba(10, 10, 20, 0) 78%);
       }
       .mainmenu h1 {
         font-size: calc(var(--u) * 9);
         line-height: 1;
         letter-spacing: 0.02em;
-        text-shadow: 0 0.05em 0 #7a4a12, 0 0.09em 0 rgba(0, 0, 0, 0.6);
+        text-shadow: 0 0.04em 0.12em rgba(0, 0, 0, 0.55);
+        letter-spacing: 0.08em;
       }
       .mainmenu h2 {
         margin: 0;
@@ -398,7 +549,7 @@
         color: var(--cream);
         background: none;
         border: 0;
-        border-radius: calc(var(--u) * 0.4);
+        border-radius: 0;
         cursor: pointer;
       }
       .mainmenu .item b {
@@ -410,9 +561,9 @@
         opacity: 0.8;
       }
       .mainmenu .item.on {
-        color: #2a1c0c;
-        background: linear-gradient(#ffd877, var(--gold));
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+        color: #17151f;
+        background: var(--gold);
+        box-shadow: none;
       }
       .mainmenu p.records {
         margin-top: calc(var(--u) * 1.2);
@@ -426,8 +577,8 @@
         text-align: left;
       }
       button.big.sure {
-        background: linear-gradient(#e2604f, var(--red));
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #7a2018;
+        background: var(--red);
+        box-shadow: none;
       }
       .cards {
         display: flex;
@@ -444,7 +595,7 @@
         background: var(--wood);
         border: 2px solid var(--c);
         border-top-width: calc(var(--u) * 0.35);
-        border-radius: calc(var(--u) * 0.5);
+        border-radius: 0;
         box-shadow: 0 calc(var(--u) * 0.3) calc(var(--u) * 0.8) rgba(0, 0, 0, 0.45);
         cursor: pointer;
         font-size: calc(var(--u) * 0.95);
@@ -457,7 +608,7 @@
       .card .top {
         display: flex;
         justify-content: space-between;
-        color: rgba(247, 239, 217, 0.6);
+        color: rgba(242, 240, 234, 0.6);
         font-weight: bold;
       }
       .card .tag {
@@ -469,7 +620,7 @@
         font-family: var(--title-font);
       }
       .card .desc {
-        color: #d6c8a8;
+        color: #c4c6d4;
         margin-bottom: calc(var(--u) * 0.6);
       }
       .card .line {
@@ -489,8 +640,8 @@
         padding: calc(var(--u) * 0.6);
         box-sizing: border-box;
         background: var(--wood);
-        border: 2px solid rgba(247, 239, 217, 0.18);
-        border-radius: calc(var(--u) * 0.5);
+        border: 2px solid rgba(242, 240, 234, 0.18);
+        border-radius: 0;
         text-align: center;
         font-size: calc(var(--u) * 0.88);
         line-height: 1.45;
@@ -522,9 +673,10 @@
       }
       .hero .good {
         color: #b5e67e;
+        font-weight: bold;
       }
-      .hero .bad {
-        color: #ff8f7a;
+      .hero .each {
+        opacity: 0.7;
       }
       /* Co-op: host / join row and the room on the start screen. */
       .cooppanel,
@@ -555,7 +707,7 @@
         color: var(--cream);
         background: var(--wood);
         border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.4);
+        border-radius: 0;
         user-select: text;
       }
       .coop input.code {
@@ -563,7 +715,7 @@
         letter-spacing: 0.12em;
       }
       .coop input::placeholder {
-        color: rgba(247, 239, 217, 0.5);
+        color: rgba(242, 240, 234, 0.5);
         letter-spacing: normal;
         text-transform: none;
         font-weight: normal;
@@ -572,14 +724,14 @@
         font-size: calc(var(--u) * 0.95);
         padding: calc(var(--u) * 0.5) calc(var(--u) * 1.1);
         color: var(--cream);
-        background: linear-gradient(#6b5536, #4c3a22);
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #2c2012;
+        background: rgba(70, 72, 96, 0.85);
+        box-shadow: none;
       }
       .room {
         padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
         background: var(--wood);
         border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.5);
+        border-radius: 0;
       }
       .roomcode b {
         font-size: calc(var(--u) * 2);
@@ -601,11 +753,8 @@
       .overlay p.coopstatus.bad {
         color: #ff8f7a;
       }
-      /* Co-op teammates: health list on the right, name tags in the world. */
+      /* Co-op teammates: health list in the left column, name tags in the world. */
       .team {
-        position: absolute;
-        right: calc(var(--u) * 1.2);
-        top: calc(var(--u) * 5);
         width: calc(var(--u) * 12);
         display: flex;
         flex-direction: column;
@@ -617,9 +766,9 @@
         grid-template-columns: 1fr auto;
         gap: calc(var(--u) * 0.15) calc(var(--u) * 0.5);
         padding: calc(var(--u) * 0.35) calc(var(--u) * 0.6);
-        background: rgba(38, 28, 18, 0.55);
+        background: var(--glass);
         border-left: calc(var(--u) * 0.25) solid var(--c);
-        border-radius: calc(var(--u) * 0.3);
+        border-radius: 0;
       }
       .mate .mname {
         font-weight: bold;
@@ -631,12 +780,12 @@
       .mbar {
         height: calc(var(--u) * 0.45);
         background: rgba(0, 0, 0, 0.5);
-        border-radius: calc(var(--u) * 0.25);
+        border-radius: 0;
         overflow: hidden;
       }
       .mbar > div {
         height: 100%;
-        background: linear-gradient(#ef6b5c, var(--red));
+        background: #86c43c;
       }
       .down .mbar > div {
         background: var(--leaf);
@@ -681,15 +830,7 @@
         height: 100%;
         pointer-events: none;
       }
-      /* Gold counter (under kills), buff timers (under level), chest prompt (above the crosshair). */
-      .gold {
-        position: absolute;
-        right: calc(var(--u) * 1.2);
-        top: calc(var(--u) * 2.9);
-        font-size: calc(var(--u) * 1.05);
-        font-weight: bold;
-        color: #ffd86b;
-      }
+      /* Buff timers (above the level), chest prompt. */
       .buffs:empty {
         display: none;
       }
@@ -705,10 +846,10 @@
         padding: calc(var(--u) * 0.45) calc(var(--u) * 1.1);
         font-size: calc(var(--u) * 1.05);
         font-weight: bold;
-        color: #2a1c0c;
-        background: linear-gradient(#ffd877, var(--gold));
-        border-radius: calc(var(--u) * 0.4);
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+        color: #17151f;
+        background: var(--gold);
+        border-radius: 0;
+        box-shadow: none;
         text-shadow: none;
         display: none;
       }
@@ -724,8 +865,8 @@
       }
       .prompt.poor {
         color: var(--cream);
-        background: linear-gradient(#8a5a48, #5e3a2c);
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #3a2418;
+        background: rgba(96, 40, 44, 0.9);
+        box-shadow: none;
       }
       .card .rarity {
         color: var(--c);
@@ -741,13 +882,26 @@
         align-items: flex-start;
         max-width: 96vw;
       }
+      .pauseright {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.8);
+        width: calc(var(--u) * 34);
+      }
+      .build .wicon {
+        margin: 0;
+      }
+      .pauseright .wstats {
+        width: 100%;
+        box-sizing: border-box;
+      }
       .build {
-        width: calc(var(--u) * 26);
-        max-height: 52vh;
+        box-sizing: border-box;
+        max-height: 32vh;
         overflow-y: auto;
         background: var(--wood);
         border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.5);
+        border-radius: 0;
         padding: calc(var(--u) * 0.8) calc(var(--u) * 1.1);
         font-size: calc(var(--u) * 0.85);
         text-align: left;
@@ -770,10 +924,10 @@
         white-space: nowrap;
       }
       .build .bval {
-        color: #d6c8a8;
+        color: #c4c6d4;
       }
       .build .none {
-        color: rgba(247, 239, 217, 0.55);
+        color: rgba(242, 240, 234, 0.55);
       }
       .build .sw {
         display: inline-block;
@@ -788,7 +942,7 @@
         font-size: calc(var(--u) * 0.95);
         background: var(--wood);
         border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.5);
+        border-radius: 0;
         overflow: hidden;
       }
       .wstats th,
@@ -826,7 +980,7 @@
         height: calc(var(--u) * 0.5);
         margin-right: calc(var(--u) * 0.6);
         background: rgba(0, 0, 0, 0.45);
-        border-radius: calc(var(--u) * 0.25);
+        border-radius: 0;
         overflow: hidden;
       }
       .wstats .meter > div {
@@ -841,7 +995,7 @@
         background: var(--wood);
         padding: calc(var(--u) * 1.2);
         border: 2px solid var(--edge);
-        border-radius: calc(var(--u) * 0.5);
+        border-radius: 0;
       }
       .settings input[type='range'] {
         width: 100%;
@@ -858,11 +1012,11 @@
         font-family: var(--font);
         font-size: calc(var(--u) * 1.1);
         font-weight: bold;
-        color: #2a1c0c;
-        background: linear-gradient(#ffd877, var(--gold));
+        color: #17151f;
+        background: var(--gold);
         border: 0;
-        border-radius: calc(var(--u) * 0.4);
-        box-shadow: 0 calc(var(--u) * 0.2) 0 #a87a22;
+        border-radius: 0;
+        box-shadow: none;
         padding: calc(var(--u) * 0.6) calc(var(--u) * 1.6);
         cursor: pointer;
       }
@@ -871,11 +1025,12 @@
       }
       button.big:active {
         transform: translateY(calc(var(--u) * 0.15));
-        box-shadow: 0 calc(var(--u) * 0.05) 0 #a87a22;
+        box-shadow: none;
       }
     </style>
-    <script type="module" crossorigin src="./assets/main-BvC5EHQp.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/augments-CG8PoGSp.js">
+    <script type="module" crossorigin src="./assets/main-BnUNdfnx.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/augments-CZGrcqw2.js">
+    <link rel="stylesheet" crossorigin href="./assets/main-BvaURw_1.css">
   </head>
   <body>
     <div id="view"></div>
