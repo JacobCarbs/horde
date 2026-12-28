@@ -378,6 +378,64 @@
         font-weight: normal;
         margin-top: calc(var(--u) * 0.4);
       }
+      .objective p {
+        margin: calc(var(--u) * 0.35) 0 0;
+        font-weight: bold;
+      }
+      /* What came out of a chest. */
+      .finds {
+        position: absolute;
+        left: 50%;
+        bottom: calc(var(--u) * 2.4);
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.5);
+        width: calc(var(--u) * 24);
+        pointer-events: none;
+      }
+      .find {
+        padding: calc(var(--u) * 0.6) calc(var(--u) * 1);
+        background: rgba(20, 18, 28, 0.86);
+        border: 2px solid var(--c);
+        text-align: center;
+        animation: find-note 5.5s both;
+      }
+      .find b {
+        display: block;
+        font-size: calc(var(--u) * 1.5);
+        color: var(--c);
+      }
+      .ftag {
+        font-size: calc(var(--u) * 0.75);
+        letter-spacing: 0.1em;
+        opacity: 0.8;
+      }
+      .fdesc {
+        font-size: calc(var(--u) * 1);
+      }
+      @keyframes find-note {
+        0% { opacity: 0; transform: translateY(40%) scale(0.8); }
+        5% { opacity: 1; transform: none; }
+        90% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      /* Co-op: waiting for someone to pick a card. */
+      .holding {
+        position: absolute;
+        left: 50%;
+        top: 34%;
+        transform: translateX(-50%);
+        padding: calc(var(--u) * 0.7) calc(var(--u) * 1.6);
+        background: rgba(20, 18, 28, 0.86);
+        border: 2px solid var(--gold);
+        font-size: calc(var(--u) * 1.4);
+        font-weight: bold;
+        white-space: nowrap;
+      }
+      .holding:empty {
+        display: none;
+      }
       /* Weapons and augments: icons with the level in the corner; weapons also show their share of the damage and damage per second. */
       .weapons,
       .augs {
@@ -1028,8 +1086,8 @@
         box-shadow: none;
       }
     </style>
-    <script type="module" crossorigin src="./assets/main-BnUNdfnx.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/augments-CZGrcqw2.js">
+    <script type="module" crossorigin src="./assets/main-BdTrgwTz.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/augments-BZjgL1o1.js">
     <link rel="stylesheet" crossorigin href="./assets/main-BvaURw_1.css">
   </head>
   <body>
